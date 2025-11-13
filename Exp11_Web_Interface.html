@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Blockchain DApp Interface</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f5f7;
+            margin: 0;
+            padding: 0;
+        }
+        header {
+            background: #1a73e8;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            font-size: 26px;
+            font-weight: bold;
+        }
+        .container {
+            width: 90%;
+            max-width: 700px;
+            background: white;
+            padding: 25px;
+            margin: 40px auto;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        button {
+            background: #1a73e8;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.3s ease;
+        }
+        button:hover {
+            background: #155cb5;
+        }
+        .input-box {
+            margin-top: 20px;
+        }
+        input {
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            margin-top: 10px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+        }
+        #status, #contractOutput {
+            margin-top: 20px;
+            padding: 15px;
+            background: #eef2ff;
+            border-left: 4px solid #1a73e8;
+            font-size: 16px;
+            border-radius: 10px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<header>Smart Contract Web Interface (Web3.js)</header>
+
+<div class="container">
+
+    <button onclick="connectWallet()">🔗 Connect MetaMask</button>
+    <div id="status"></div>
+
+    <h3 style="margin-top:30px;">Interact With Contract</h3>
+
+    <div class="input-box">
+        <label>Contract Address:</label>
+        <input type="text" id="contractAddress" placeholder="Enter deployed contract address">
+    </div>
+
+    <div class="input-box">
+        <label>Message:</label>
+        <input type="text" id="newMessage" placeholder="Enter new message">
+    </div>
+
+    <button onclick="setMessage()">📩 Update Message</button>
+
+    <button style="margin-top:10px;" onclick="getMessage()">📤 Read Message</button>
+
+    <div id="contractOutput"></div>
+
+</div>
+
+<script>
+    let account;
+    let contract;
+
+    const abi = [
+        {
+            "inputs":[{"internalType":"string","name":"_message","type":"string"}],
+            "stateMutability":"nonpayable","type":"constructor"
+        },
+        {
+            "inputs":[{"internalType":"string","name":"_newMessage","type":"string"}],
+            "name":"setMessage",
+            "outputs":[],
+            "stateMutability":"nonpayable",
+            "type":"function"
+        },
+        {
+            "inputs":[],
+            "name":"message",
+            "outputs":[{"internalType":"string","name":"","type":"string"}],
+            "stateMutability":"view",
+            "type":"function"
+        }
+    ];
+
+    async function connectWallet() {
+        if (typeof window.ethereum !== "undefined") {
+            const accounts = await ethereum.request({ method: "eth_requestAccounts" });
+            account = accounts[0];
+
+            document.getElementById("status").style.display = "block";
+            document.getElementById("status").innerText = "Wallet Connected: " + account;
+        } 
+        else {
+            document.getElementById("status").style.display = "block";
+            document.getElementById("status").innerText = "MetaMask Not Detected";
+        }
+    }
+
+    async function loadContract() {
+        const address = document.getElementById("contractAddress").value;
+        if (!address) {
+            alert("Enter contract address");
+            return null;
+        }
+        const web3 = new Web3(window.ethereum);
+        contract = new web3.eth.Contract(abi, address);
+        return contract;
+    }
+
+    async function setMessage() {
+        const c = await loadContract();
+        if (!c) return;
+
+        const newMsg = document.getElementById("newMessage").value;
+        await c.methods.setMessage(newMsg).send({ from: account });
+
+        document.getElementById("contractOutput").style.display = "block";
+        document.getElementById("contractOutput").innerText = "Message updated to: " + newMsg;
+    }
+
+    async function getMessage() {
+        const c = await loadContract();
+        if (!c) return;
+
+        const msg = await c.methods.message().call();
+        document.getElementById("contractOutput").style.display = "block";
+        document.getElementById("contractOutput").innerText = "Current Message: " + msg;
+    }
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/web3@1.10.0/dist/web3.min.js"></script>
+
+</body>
+</html>
